@@ -1,0 +1,146 @@
+"""API HTTP JSON do SaborOS (somente biblioteca padrão).
+
+Sobe um servidor local que o ServeJá (app do garçom) e outras integrações
+consomem. Rotas:
+
+  GET  /cardapio                     cardápio (somente disponíveis)
+  GET  /mesas                        mapa de mesas com status
+  GET  /cozinha?status=recebido      fila da cozinha
+  POST /cozinha/<item_id>/status     {"status": "preparando"}
+  POST /comandas                     {mesa, tipo, garcom, cliente, endereco, taxa_entrega}
+  GET  /comandas/<id>                detalhe + itens + total
+  POST /comandas/<id>/itens         {produto_id, qtd, observacao}
+  POST /comandas/<id>/pedir-conta    {}
+  POST /comandas/<id>/fechar        {pagamentos: [{forma, valor}]}
+  POST /sync                         {operacoes: [...]}  (lote do ServeJá, idempotente)
+  GET  /relatorios/vendas?inicio=AAAA-MM-DD&fim=AAAA-MM-DD
+  GET  /serveja                      interface web do garçom (se o ServeJá estiver ao lado)
+
+Uso:  python3 api.py [porta] [banco.db]     (padrão: porta 8765, saboros.db)
+"""
+from __future__ import annotations
+
+import json
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import parse_qs, urlparse
+
+from saboros import SaborOS
+
+sistema = SaborOS(sys.argv[2] if len(sys.argv) > 2 else "saboros.db")
+
+
+def _json(handler, obj, status=200):
+    corpo = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    handler.send_response(status)
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Content-Length", str(len(corpo)))
+    handler.end_headers()
+    handler.wfile.write(corpo)
+
+
+def _corpo(handler) -> dict:
+    tamanho = int(handler.headers.get("Content-Length") or 0)
+    if not tamanho:
+        return {}
+    return json.loads(handler.rfile.read(tamanho) or b"{}")
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):  # silencia o log padrão
+        pass
+
+    def do_GET(self):
+        url = urlparse(self.path)
+        partes = [p for p in url.path.split("/") if p]
+        qs = parse_qs(url.query)
+        try:
+            if url.path == "/cardapio":
+                return _json(self, sistema.cardapio(somente_disponiveis=True))
+            if url.path == "/mesas":
+                return _json(self, sistema.mesas())
+            if url.path == "/cozinha":
+                status = (qs.get("status") or [None])[0]
+                return _json(self, sistema.fila_cozinha(status))
+            if url.path == "/relatorios/vendas":
+                inicio = (qs.get("inicio") or ["2000-01-01"])[0]
+                fim = (qs.get("fim") or ["2999-12-31"])[0]
+                return _json(self, sistema.relatorio_vendas(inicio, fim))
+            if len(partes) == 2 and partes[0] == "comandas" and partes[1].isdigit():
+                cid = int(partes[1])
+                detalhe = dict(sistema._comanda(cid))
+                detalhe["itens"] = sistema.itens_da_comanda(cid)
+                detalhe["total"] = sistema.total_comanda(cid)
+                return _json(self, detalhe)
+            if url.path == "/serveja":
+                return self._serveja()
+            return _json(self, {"erro": "rota não encontrada"}, 404)
+        except ValueError as exc:
+            return _json(self, {"erro": str(exc)}, 400)
+
+    def _serveja(self):
+        candidatos = [
+            Path(__file__).parent.parent / "serveja" / "serveja" / "app.html",
+            Path(__file__).parent / "serveja" / "app.html",
+        ]
+        for caminho in candidatos:
+            if caminho.exists():
+                corpo = caminho.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(corpo)))
+                self.end_headers()
+                self.wfile.write(corpo)
+                return
+        return _json(self, {"erro": "ServeJá não encontrado ao lado do SaborOS"}, 404)
+
+    def do_POST(self):
+        url = urlparse(self.path)
+        partes = [p for p in url.path.split("/") if p]
+        try:
+            dados = _corpo(self)
+            if url.path == "/sync":
+                return _json(self, {"resultados": sistema.aplicar_operacoes(dados.get("operacoes", []))})
+            if url.path == "/comandas":
+                cid = sistema.abrir_comanda(
+                    mesa=dados.get("mesa"),
+                    tipo=dados.get("tipo", "mesa"),
+                    garcom=dados.get("garcom"),
+                    cliente=dados.get("cliente"),
+                    endereco=dados.get("endereco"),
+                    taxa_entrega=float(dados.get("taxa_entrega", 0)),
+                )
+                return _json(self, {"comanda_id": cid}, 201)
+            if len(partes) == 3 and partes[0] == "comandas" and partes[1].isdigit():
+                cid = int(partes[1])
+                if partes[2] == "itens":
+                    item_id = sistema.adicionar_item(
+                        cid, int(dados["produto_id"]), int(dados.get("qtd", 1)), dados.get("observacao", "")
+                    )
+                    return _json(self, {"item_id": item_id, "total": sistema.total_comanda(cid)}, 201)
+                if partes[2] == "pedir-conta":
+                    sistema.pedir_conta(cid)
+                    return _json(self, {"ok": True})
+                if partes[2] == "fechar":
+                    return _json(self, sistema.fechar_comanda(cid, dados.get("pagamentos", [])))
+            if len(partes) == 3 and partes[0] == "cozinha" and partes[1].isdigit() and partes[2] == "status":
+                sistema.atualizar_status_cozinha(int(partes[1]), dados["status"])
+                return _json(self, {"ok": True})
+            return _json(self, {"erro": "rota não encontrada"}, 404)
+        except (ValueError, KeyError) as exc:
+            return _json(self, {"erro": str(exc)}, 400)
+
+
+def main():
+    porta = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+    servidor = ThreadingHTTPServer(("0.0.0.0", porta), Handler)
+    print(f"SaborOS ouvindo em http://localhost:{porta}  (Ctrl+C para parar)")
+    try:
+        servidor.serve_forever()
+    except KeyboardInterrupt:
+        print("\nEncerrando.")
+
+
+if __name__ == "__main__":
+    main()
