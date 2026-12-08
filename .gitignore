@@ -1,0 +1,6 @@
+*.db
+backups/
+__pycache__/
+
+
+
