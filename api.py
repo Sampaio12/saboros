@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -68,6 +69,18 @@ class Handler(BaseHTTPRequestHandler):
         partes = [p for p in url.path.split("/") if p]
         qs = parse_qs(url.query)
         try:
+            if url.path == "/dashboard":
+                hoje = datetime.now().strftime("%Y-%m-%d")
+                return _json(self, {
+                    "data": hoje,
+                    "vendas": sistema.relatorio_vendas(hoje, hoje),
+                    "fluxo": sistema.fluxo_do_dia(hoje),
+                    "mesas": sistema.mesas(),
+                    "cozinha": sistema.fila_cozinha(),
+                    "estoque_alertas": sistema.alertas_estoque(),
+                    "cardapio": sistema.cardapio(somente_disponiveis=True),
+                    "caixa_aberto": sistema._sessao_aberta_id() is not None,
+                })
             if url.path == "/cardapio":
                 return _json(self, sistema.cardapio(somente_disponiveis=True))
             if url.path == "/mesas":
@@ -85,11 +98,25 @@ class Handler(BaseHTTPRequestHandler):
                 detalhe["itens"] = sistema.itens_da_comanda(cid)
                 detalhe["total"] = sistema.total_comanda(cid)
                 return _json(self, detalhe)
+            if url.path == "/painel":
+                return self._arquivo_web("dashboard.html", "text/html; charset=utf-8")
             if url.path == "/serveja":
                 return self._serveja()
             return _json(self, {"erro": "rota não encontrada"}, 404)
         except ValueError as exc:
             return _json(self, {"erro": str(exc)}, 400)
+
+    def _arquivo_web(self, nome, tipo):
+        caminho = Path(__file__).parent / nome
+        if not caminho.exists():
+            return _json(self, {"erro": "Interface não encontrada"}, 404)
+        corpo = caminho.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(corpo)
 
     def _serveja(self):
         candidatos = [
