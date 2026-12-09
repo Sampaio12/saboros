@@ -13,7 +13,7 @@ import os
 import sqlite3
 import sys
 import uuid
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from pathlib import Path
 
 NAMESPACE = uuid.UUID("d3b61b5c-95e2-4d75-a4c5-8d4f8c4f3d91")
@@ -49,7 +49,7 @@ def money_cents(value: object) -> int:
         raise ValueError(f"valor monetário inválido: {value!r}") from exc
     if not amount.is_finite() or amount < 0:
         raise ValueError(f"valor monetário inválido: {value!r}")
-    return int((amount * 100).quantize(Decimal("1")))
+    return int((amount * 100).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def decimal_value(value: object) -> Decimal:
