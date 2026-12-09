@@ -125,3 +125,11 @@ O teste de RLS requer DATABASE_URL administrativa e APP_ROLE_DATABASE_URL aponta
 - O script de restauração exige origem sem alterações desde o backup para a comparação com o estado original.
 - Storage S3, chave GPG, agendamento diário e teste real de restore dependem de configuração local do operador.
 - A Fase 1 só será aceita após o usuário executar os comandos e compartilhar os outputs; o status de CI também deve corresponder ao último commit.
+
+## Verificação de segredos
+
+Execute gitleaks localmente antes de aprovar a fase:
+
+    gitleaks detect --source . --no-git
+
+O comando não foi executado neste ambiente; revise também manualmente os arquivos de configuração antes de publicar.
