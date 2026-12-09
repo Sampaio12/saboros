@@ -111,14 +111,16 @@ class TestPostgresRLSIntegration(unittest.TestCase):
             ).fetchone()[0]
         with self.app.transaction():
             self.app.execute(f"SET LOCAL app.restaurante_id = '{self.tenant_a}'")
-            with self.assertRaises(self.psycopg.errors.InsufficientPrivilege):
-                self.app.execute(
-                    "UPDATE auditoria SET acao='alterada' WHERE id=%s", (audit_id,)
-                )
+            with self.app.transaction():
+                with self.assertRaises(self.psycopg.errors.InsufficientPrivilege):
+                    self.app.execute(
+                        "UPDATE auditoria SET acao='alterada' WHERE id=%s", (audit_id,)
+                    )
         with self.app.transaction():
             self.app.execute(f"SET LOCAL app.restaurante_id = '{self.tenant_a}'")
-            with self.assertRaises(self.psycopg.errors.InsufficientPrivilege):
-                self.app.execute("DELETE FROM auditoria WHERE id=%s", (audit_id,))
+            with self.app.transaction():
+                with self.assertRaises(self.psycopg.errors.InsufficientPrivilege):
+                    self.app.execute("DELETE FROM auditoria WHERE id=%s", (audit_id,))
 
 
 if __name__ == "__main__":
