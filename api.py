@@ -38,8 +38,23 @@ def _json(handler, obj, status=200):
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(corpo)))
+    _cabecalhos_seguranca(handler)
     handler.end_headers()
     handler.wfile.write(corpo)
+
+
+def _cabecalhos_seguranca(handler):
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.send_header("X-Frame-Options", "DENY")
+    handler.send_header("Referrer-Policy", "no-referrer")
+    handler.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    handler.send_header("Cache-Control", "no-store")
+    handler.send_header(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    )
 
 
 def _corpo(handler) -> dict:
@@ -65,6 +80,12 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        # SQLite compartilha uma conexão entre as threads HTTP. O lock cobre
+        # a requisição inteira, inclusive sequências de leitura relacionadas.
+        with sistema._lock:
+            return self._do_GET()
+
+    def _do_GET(self):
         url = urlparse(self.path)
         partes = [p for p in url.path.split("/") if p]
         qs = parse_qs(url.query)
@@ -122,7 +143,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("X-Content-Type-Options", "nosniff")
+        _cabecalhos_seguranca(self)
         self.end_headers()
         self.wfile.write(corpo)
 
@@ -154,6 +175,10 @@ class Handler(BaseHTTPRequestHandler):
         return _json(self, {"erro": "ServeJá não encontrado ao lado do SaborOS"}, 404)
 
     def do_POST(self):
+        with sistema._lock:
+            return self._do_POST()
+
+    def _do_POST(self):
         url = urlparse(self.path)
         partes = [p for p in url.path.split("/") if p]
         try:
