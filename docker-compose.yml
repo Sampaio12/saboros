@@ -10,7 +10,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saboros_migrator -d saboros"]
+      test: ["CMD-SHELL", "pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_DB}""]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -27,7 +27,7 @@ services:
       - postgres_staging_data:/var/lib/postgresql/data
       - ./migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U saboros_migrator -d saboros_staging"]
+      test: ["CMD-SHELL", "pg_isready -U "${POSTGRES_USER}" -d "${POSTGRES_STAGING_DB}""]
       interval: 5s
       timeout: 5s
       retries: 20
