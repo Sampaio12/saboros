@@ -2,26 +2,28 @@
 
 ## Security status
 
-SaborOS is a local-first restaurant management application. The current HTTP API is a minimal standard-library server and must be treated as a trusted-network prototype until authentication, authorization, transport security, and operational controls are implemented and tested.
+SaborOS remains a local-first development prototype. The API now validates JSON content type, requires a valid Content-Length, enforces a 1 MiB request-body limit, and binds to 127.0.0.1 by default. These controls reduce accidental exposure but do not make the API production-ready.
 
-## Known limitations to resolve before production
+## Known limitations
 
-- The API currently exposes read and write routes without authentication or per-role authorization.
-- The server currently binds to 0.0.0.0, making the API reachable on all network interfaces.
-- The request body length is not bounded before reading and JSON parsing.
-- There is no explicit TLS configuration, rate limiting, or security event audit trail at the HTTP boundary.
-- SQLite access uses a shared connection across request threads; transaction boundaries and concurrency behavior need dedicated stress tests.
-- The sync idempotency record and the business operation should be committed atomically; failure-injection tests are required to prove this invariant.
+- Read and write routes still have no server-side authentication or per-role authorization.
+- No TLS termination, rate limiting, CORS policy, CSRF protection, or HTTP security-event audit trail is implemented.
+- SQLite remains the active persistence backend; PostgreSQL migration is not implemented.
+- Tenant isolation and SaaS account provisioning do not exist.
+- SQLite access from the threaded HTTP server still requires dedicated concurrency and transaction testing.
+- Idempotency, business operation, and audit/receipt behavior require failure-injection and crash/restart verification.
+- The marketing page is static and does not implement registration, billing, or subscription management.
 
 ## Deployment requirements
 
-1. Do not expose the API to the internet or an untrusted LAN in its current state.
-2. Bind to loopback by default. For remote access, use a TLS reverse proxy, authentication, network restrictions, and least-privilege deployment.
-3. Add server-side roles for waiter, kitchen, cashier, and administrator; enforce authorization on every write route.
-4. Bound request sizes, validate content types and schemas, and return generic errors without leaking internals.
-5. Use SQLite backup APIs, restrictive file permissions, tested restore procedures, and retention policies.
-6. Preserve UUID idempotency under concurrency and crash/restart scenarios.
-7. Never store API secrets, payment credentials, or customer data in source control.
+1. Do not expose the API to the internet or an untrusted LAN.
+2. Keep loopback binding until authenticated network deployment is implemented and reviewed.
+3. Add server-side identities and roles for owner, manager, cashier, waiter, and kitchen; enforce authorization on every route.
+4. Migrate to PostgreSQL with versioned migrations, connection pooling, transactional idempotency, and tested backup/restore.
+5. Implement tenant scoping from authenticated server context, never from an untrusted client-supplied tenant identifier.
+6. Add TLS, rate limiting, strict CORS, CSRF controls where applicable, schema validation, structured audit logs, and secret management.
+7. Test concurrency, crash recovery, tenant isolation, and complete restore procedures.
+8. Never commit credentials, payment secrets, customer records, or production database files.
 
 ## Reporting
 
