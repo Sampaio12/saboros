@@ -29,6 +29,7 @@ from urllib.parse import parse_qs, urlparse
 from saboros import SaborOS
 
 sistema = SaborOS(sys.argv[2] if len(sys.argv) > 2 else "saboros.db")
+MAX_BODY_BYTES = 1024 * 1024
 
 
 def _json(handler, obj, status=200):
@@ -41,10 +42,21 @@ def _json(handler, obj, status=200):
 
 
 def _corpo(handler) -> dict:
-    tamanho = int(handler.headers.get("Content-Length") or 0)
-    if not tamanho:
+    tipo = (handler.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+    if tipo != "application/json":
+        raise ValueError("Content-Type deve ser application/json.")
+    bruto = handler.headers.get("Content-Length")
+    if bruto is None or not bruto.isdigit():
+        raise ValueError("Content-Length ausente ou inválido.")
+    tamanho = int(bruto)
+    if tamanho > MAX_BODY_BYTES:
+        raise ValueError(f"Corpo excede o limite de {MAX_BODY_BYTES} bytes.")
+    if tamanho == 0:
         return {}
-    return json.loads(handler.rfile.read(tamanho) or b"{}")
+    dados = json.loads(handler.rfile.read(tamanho).decode("utf-8"))
+    if not isinstance(dados, dict):
+        raise ValueError("O corpo JSON deve ser um objeto.")
+    return dados
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -134,8 +146,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    servidor = ThreadingHTTPServer(("0.0.0.0", porta), Handler)
-    print(f"SaborOS ouvindo em http://localhost:{porta}  (Ctrl+C para parar)")
+    # Sem autenticação/TLS configurados ainda: nunca expor a API na rede.
+    # Para acesso multi-dispositivo, configurar proxy TLS + autenticação antes
+    # de ampliar a interface de rede em uma etapa própria.
+    host = "127.0.0.1"
+    servidor = ThreadingHTTPServer((host, porta), Handler)
+    print(f"SaborOS ouvindo apenas em http://{host}:{porta}  (Ctrl+C para parar)")
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
