@@ -115,6 +115,22 @@ class Handler(BaseHTTPRequestHandler):
         partes = [p for p in url.path.split("/") if p]
         qs = parse_qs(url.query)
         try:
+            if url.path.startswith("/assets/"):
+                nome_asset = url.path.removeprefix("/assets/")
+                if not nome_asset or "/" in nome_asset or not nome_asset.endswith(".svg"):
+                    return _json(self, {"erro": "recurso não encontrado"}, 404)
+                caminho_asset = Path(__file__).parent / "site" / "assets" / nome_asset
+                if not caminho_asset.is_file():
+                    return _json(self, {"erro": "recurso não encontrado"}, 404)
+                corpo_asset = caminho_asset.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                self.send_header("Content-Length", str(len(corpo_asset)))
+                self.send_header("Cache-Control", "public, max-age=3600")
+                _cabecalhos_seguranca(self)
+                self.end_headers()
+                self.wfile.write(corpo_asset)
+                return
             if url.path == "/":
                 return self._arquivo_web("site/index.html", "text/html; charset=utf-8")
             if url.path == "/produto/serveja":
