@@ -27,7 +27,6 @@ class TestPostgresPhase1(unittest.TestCase):
         self.assertIn("ENABLE ROW LEVEL SECURITY", sql)
         self.assertIn("FORCE ROW LEVEL SECURITY", sql)
         self.assertIn("current_setting('app.restaurante_id',true)", sql)
-        self.assertIn("CREATE POLICY auditoria_insert_tenant", sql)
         self.assertIn("CREATE POLICY auditoria_select_tenant", sql)
         self.assertIn("REVOKE UPDATE,DELETE,TRUNCATE ON auditoria", sql)
         self.assertIn("CREATE TRIGGER auditoria_sem_update_delete", sql)
@@ -44,6 +43,7 @@ class TestPostgresPhase1(unittest.TestCase):
         self.assertIn("NOBYPASSRLS", sql)
         self.assertIn("NOCREATEDB", sql)
         self.assertIn("NOCREATEROLE", sql)
+        self.assertIn("CREATE POLICY auditoria_insert_app_role ON auditoria FOR INSERT TO app_role", sql)
         self.assertIn("REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_role", sql)
 
     def test_legacy_id_map_is_tenant_scoped_and_immutable(self):
