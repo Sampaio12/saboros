@@ -69,7 +69,26 @@ def _corpo(handler) -> dict:
         raise ValueError(f"Corpo excede o limite de {MAX_BODY_BYTES} bytes.")
     if tamanho == 0:
         return {}
-    dados = json.loads(handler.rfile.read(tamanho).decode("utf-8"))
+    bruto_json = handler.rfile.read(tamanho)
+    if len(bruto_json) != tamanho:
+        raise ValueError("Corpo da requisição incompleto.")
+
+    def _objeto_sem_duplicatas(pares):
+        resultado = {}
+        for chave, valor in pares:
+            if chave in resultado:
+                raise ValueError(f"Chave JSON duplicada: {chave}")
+            resultado[chave] = valor
+        return resultado
+
+    def _constante_json_invalida(valor):
+        raise ValueError(f"Constante JSON não permitida: {valor}")
+
+    dados = json.loads(
+        bruto_json.decode("utf-8"),
+        object_pairs_hook=_objeto_sem_duplicatas,
+        parse_constant=_constante_json_invalida,
+    )
     if not isinstance(dados, dict):
         raise ValueError("O corpo JSON deve ser um objeto.")
     return dados
@@ -154,7 +173,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", tipo)
         self.send_header("Content-Length", str(len(corpo)))
-        self.send_header("X-Content-Type-Options", "nosniff")
+        _cabecalhos_seguranca(self)
         self.end_headers()
         self.wfile.write(corpo)
 
@@ -169,6 +188,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(corpo)))
+                _cabecalhos_seguranca(self)
                 self.end_headers()
                 self.wfile.write(corpo)
                 return
