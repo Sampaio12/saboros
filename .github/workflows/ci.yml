@@ -16,6 +16,22 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: saboros_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saboros_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saboros_test
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +41,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
+      - name: Install PostgreSQL driver
+        run: python -m pip install -r requirements-postgres.txt
+      - name: Apply PostgreSQL schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_schema_inicial.sql
       - name: Prepare test environment
         run: python -m compileall -q .
-      - name: Run tests
+      - name: Run unit and PostgreSQL RLS integration tests
         run: python -m unittest discover -s tests -v
