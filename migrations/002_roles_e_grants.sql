@@ -18,7 +18,7 @@ END $;
 GRANT USAGE ON SCHEMA public TO app_role;
 
 GRANT SELECT, INSERT, UPDATE, DELETE ON
-  restaurantes, usuarios, mesas, produtos, comandas, itens_comanda,
+  restaurantes, usuarios, mesas, categorias, produtos, comandas, itens_comanda,
   operacoes_offline, sessoes_caixa, pagamentos, movimentos_caixa,
   insumos, fichas_tecnicas, sync_refs
 TO app_role;
