@@ -1,6 +1,6 @@
 import unittest
 
-from saboros.http_security import requisicao_local_valida
+from saboros.http_security import asset_svg_valido, requisicao_local_valida
 
 
 class RequisicaoLocalValidaTest(unittest.TestCase):
@@ -25,6 +25,14 @@ class RequisicaoLocalValidaTest(unittest.TestCase):
                        "http://localhost/path", "null", ""):
             with self.subTest(origin=origin):
                 self.assertFalse(requisicao_local_valida("localhost:8765", origin))
+
+    def test_only_simple_local_svg_asset_names_are_accepted(self):
+        for name in ("restaurant-hero.svg", "brand-mark.svg", "serveja-operations.svg"):
+            with self.subTest(name=name):
+                self.assertTrue(asset_svg_valido(name))
+        for name in ("../secret.svg", "a/b.svg", "..\\\\secret.svg", "file.png", "", "A.svg", "x" * 90 + ".svg", None):
+            with self.subTest(name=name):
+                self.assertFalse(asset_svg_valido(name))
 
     def test_absent_origin_is_allowed_for_non_browser_clients(self):
         self.assertTrue(requisicao_local_valida("127.0.0.1:8765", None))
