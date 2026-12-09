@@ -54,3 +54,9 @@ saboros/
 ---
 
 **NEXUS DIGITAL SYSTEMS** — automação, sistemas e integrações sob medida.
+
+## Identidade visual
+
+As páginas usam ilustrações SVG originais em `site/assets/`. A API local publica apenas arquivos SVG com nomes permitidos em `/assets/{nome}.svg`; nenhum caminho arbitrário do sistema de arquivos é exposto. As imagens são decorativas e não representam dados reais de vendas ou pratos disponíveis.
+
+O SaborOS continua em modo de demonstração local. Autenticação, RBAC, isolamento multiempresa e PostgreSQL ainda são requisitos obrigatórios antes de uso comercial.
