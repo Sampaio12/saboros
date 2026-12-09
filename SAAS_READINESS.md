@@ -5,7 +5,8 @@ A interface comercial é estática. Ela não implementa cadastro, cobrança ou p
 ## Estado verificado nesta branch
 
 - Painel web em GET /painel, landing page em / e resumo operacional em GET /dashboard.
-- API baseada em http.server, bind em 127.0.0.1 e limite de 1 MiB por corpo.
+- API baseada em http.server, bind em 127.0.0.1, limite de 1 MiB por corpo e limite de 500 operações por lote de sincronização.
+- Validação de Host/Origin loopback contra DNS rebinding e requisições cross-site de navegador; isso é defesa adicional, não autenticação.
 - Parser rejeita Content-Type incorreto, Content-Length inválido/ausente, corpo incompleto, chaves JSON duplicadas e constantes JSON não padronizadas.
 - Respostas incluem CSP, nosniff, anti-frame, Referrer-Policy, Permissions-Policy e Cache-Control no-store.
 - Requisições HTTP são serializadas por RLock ao redor da conexão SQLite compartilhada.
