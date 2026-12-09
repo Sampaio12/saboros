@@ -26,6 +26,9 @@ TO app_role;
 -- Auditoria é leitura + inserção apenas. UPDATE/DELETE também são bloqueados
 -- por trigger no schema inicial.
 GRANT SELECT, INSERT ON auditoria TO app_role;
+DROP POLICY IF EXISTS auditoria_insert_app_role ON auditoria;
+CREATE POLICY auditoria_insert_app_role ON auditoria FOR INSERT TO app_role
+  WITH CHECK (restaurante_id = app_restaurante_uuid());
 REVOKE UPDATE, DELETE, TRUNCATE ON auditoria FROM app_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO app_role;
 
