@@ -37,8 +37,9 @@ ID_TABLES = {
 }
 
 
-def stable_id(table: str, old_id: object) -> uuid.UUID:
-    return uuid.uuid5(NAMESPACE, f"{table}:{old_id}")
+def stable_id(table: str, old_id: object, tenant_id: uuid.UUID) -> uuid.UUID:
+    # IDs inteiros de bancos SQLite diferentes podem se repetir entre tenants.
+    return uuid.uuid5(NAMESPACE, f"{tenant_id}:{table}:{old_id}")
 
 
 def money_cents(value: object) -> int:
@@ -61,12 +62,12 @@ def decimal_value(value: object) -> Decimal:
 def persist_id_map(pg, tenant_id: uuid.UUID, table: str, old_id: int, new_id: uuid.UUID) -> None:
     pg.execute(
         """INSERT INTO _migracao_id_map(tabela,id_antigo,id_novo,restaurante_id)
-           VALUES(%s,%s,%s,%s) ON CONFLICT(tabela,id_antigo) DO NOTHING""",
+           VALUES(%s,%s,%s,%s) ON CONFLICT(restaurante_id,tabela,id_antigo) DO NOTHING""",
         (table, int(old_id), new_id, tenant_id),
     )
     saved = pg.execute(
-        "SELECT id_novo,restaurante_id FROM _migracao_id_map WHERE tabela=%s AND id_antigo=%s",
-        (table, int(old_id)),
+        "SELECT id_novo,restaurante_id FROM _migracao_id_map WHERE restaurante_id=%s AND tabela=%s AND id_antigo=%s",
+        (tenant_id, table, int(old_id)),
     ).fetchone()
     if not saved or saved[0] != new_id or saved[1] != tenant_id:
         raise RuntimeError(f"mapeamento legado divergente: {table}:{old_id}")
@@ -142,7 +143,7 @@ def main() -> int:
                 # 1. Categorias -> 2. produtos -> 3. mesas -> 4. comandas -> 5. itens.
                 if "categorias" in tables:
                     for row in source.execute("SELECT * FROM categorias ORDER BY id"):
-                        new = stable_id("categorias", row["id"])
+                        new = stable_id("categorias", row["id"], tenant)
                         ids["categorias"][row["id"]] = new
                         pg.execute(
                             "INSERT INTO categorias(id,restaurante_id,nome) VALUES(%s,%s,%s)",
@@ -152,7 +153,7 @@ def main() -> int:
 
                 if "produtos" in tables:
                     for row in source.execute("SELECT * FROM produtos ORDER BY id"):
-                        new = stable_id("produtos", row["id"])
+                        new = stable_id("produtos", row["id"], tenant)
                         ids["produtos"][row["id"]] = new
                         category_id = ids["categorias"].get(row["categoria_id"])
                         category_name = None
@@ -174,7 +175,7 @@ def main() -> int:
 
                 if "mesas" in tables:
                     for row in source.execute("SELECT * FROM mesas ORDER BY id"):
-                        new = stable_id("mesas", row["id"])
+                        new = stable_id("mesas", row["id"], tenant)
                         ids["mesas"][row["id"]] = new
                         status = row["status"] if row["status"] in (
                             "livre", "ocupada", "conta_pedida", "indisponivel"
@@ -187,7 +188,7 @@ def main() -> int:
 
                 if "comandas" in tables:
                     for row in source.execute("SELECT * FROM comandas ORDER BY id"):
-                        new = stable_id("comandas", row["id"])
+                        new = stable_id("comandas", row["id"], tenant)
                         ids["comandas"][row["id"]] = new
                         mesa_id = ids["mesas"].get(row["mesa_id"])
                         if row["mesa_id"] is not None and mesa_id is None:
@@ -207,7 +208,7 @@ def main() -> int:
 
                 if "comanda_itens" in tables:
                     for row in source.execute("SELECT * FROM comanda_itens ORDER BY id"):
-                        new = stable_id("comanda_itens", row["id"])
+                        new = stable_id("comanda_itens", row["id"], tenant)
                         ids["comanda_itens"][row["id"]] = new
                         comanda_id = ids["comandas"].get(row["comanda_id"])
                         product_id = ids["produtos"].get(row["produto_id"])
@@ -228,7 +229,7 @@ def main() -> int:
 
                 if "caixa_sessoes" in tables:
                     for row in source.execute("SELECT * FROM caixa_sessoes ORDER BY id"):
-                        new = stable_id("caixa_sessoes", row["id"])
+                        new = stable_id("caixa_sessoes", row["id"], tenant)
                         ids["caixa_sessoes"][row["id"]] = new
                         pg.execute(
                             """INSERT INTO sessoes_caixa
@@ -241,7 +242,7 @@ def main() -> int:
 
                 if "pagamentos" in tables:
                     for row in source.execute("SELECT * FROM pagamentos ORDER BY id"):
-                        new = stable_id("pagamentos", row["id"])
+                        new = stable_id("pagamentos", row["id"], tenant)
                         ids["pagamentos"][row["id"]] = new
                         comanda_id = ids["comandas"].get(row["comanda_id"])
                         session_id = ids["caixa_sessoes"].get(row["sessao_id"])
@@ -262,7 +263,7 @@ def main() -> int:
 
                 if "caixa_movimentos" in tables:
                     for row in source.execute("SELECT * FROM caixa_movimentos ORDER BY id"):
-                        new = stable_id("caixa_movimentos", row["id"])
+                        new = stable_id("caixa_movimentos", row["id"], tenant)
                         ids["caixa_movimentos"][row["id"]] = new
                         session_id = ids["caixa_sessoes"].get(row["sessao_id"])
                         if session_id is None:
@@ -280,7 +281,7 @@ def main() -> int:
 
                 if "insumos" in tables:
                     for row in source.execute("SELECT * FROM insumos ORDER BY id"):
-                        new = stable_id("insumos", row["id"])
+                        new = stable_id("insumos", row["id"], tenant)
                         ids["insumos"][row["id"]] = new
                         pg.execute(
                             """INSERT INTO insumos
@@ -309,7 +310,7 @@ def main() -> int:
                         try:
                             operation_id = uuid.UUID(row["uuid"])
                         except (ValueError, TypeError, AttributeError):
-                            operation_id = stable_id("operacoes_aplicadas", row["uuid"])
+                            operation_id = stable_id("operacoes_aplicadas", row["uuid"], tenant)
                         try:
                             result = json.loads(row["resultado"])
                         except (TypeError, ValueError):
