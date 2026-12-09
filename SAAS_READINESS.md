@@ -40,3 +40,9 @@ A interface comercial é estática. Ela não implementa cadastro, cobrança ou p
 ## Regra operacional
 
 Até todos os critérios obrigatórios serem aprovados, o produto permanece em desenvolvimento/demonstração local. Não inserir dados reais de clientes nem expor a API publicamente.
+
+## Interface e ativos visuais
+
+- Landing page com ilustração original de prato e identidade SVG própria.
+- Rota `GET /assets/{nome}.svg` serve somente nomes SVG validados dentro de `site/assets`; caminhos com separadores ou nomes fora da lista sintática são recusados.
+- O painel e os números ilustrativos da landing não são dados de clientes nem métricas comerciais reais.
