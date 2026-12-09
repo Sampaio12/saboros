@@ -69,6 +69,14 @@ class Handler(BaseHTTPRequestHandler):
         partes = [p for p in url.path.split("/") if p]
         qs = parse_qs(url.query)
         try:
+            if url.path == "/":
+                return self._arquivo_web("site/index.html", "text/html; charset=utf-8")
+            if url.path == "/produto/serveja":
+                return self._arquivo_externo(
+                    Path(__file__).parent.parent / "serveja" / "site" / "index.html",
+                    "text/html; charset=utf-8",
+                    "Landing page do ServeJá não encontrada ao lado do SaborOS",
+                )
             if url.path == "/dashboard":
                 hoje = datetime.now().strftime("%Y-%m-%d")
                 return _json(self, {
@@ -110,6 +118,17 @@ class Handler(BaseHTTPRequestHandler):
         caminho = Path(__file__).parent / nome
         if not caminho.exists():
             return _json(self, {"erro": "Interface não encontrada"}, 404)
+        corpo = caminho.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def _arquivo_externo(self, caminho, tipo, mensagem):
+        if not caminho.is_file():
+            return _json(self, {"erro": mensagem}, 404)
         corpo = caminho.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", tipo)
