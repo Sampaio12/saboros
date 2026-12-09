@@ -1,5 +1,7 @@
 """API HTTP JSON do SaborOS (somente biblioteca padrão).
 
+A API local valida Host/Origin loopback e limita lotes de sincronização.
+
 Sobe um servidor local que o ServeJá (app do garçom) e outras integrações
 consomem. Rotas:
 
