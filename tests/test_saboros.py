@@ -206,6 +206,19 @@ class TestaBackup(Base):
         destino = self.s.backup(Path(self.tmp.name) / "bkp")
         self.assertTrue(destino.exists())
         self.assertGreater(destino.stat().st_size, 0)
+        import sqlite3
+        conexao_backup = sqlite3.connect(destino)
+        try:
+            total = conexao_backup.execute("SELECT COUNT(*) FROM categorias").fetchone()[0]
+            self.assertEqual(total, 1)
+        finally:
+            conexao_backup.close()
+
+    def test_banco_usa_wal_e_timeout(self):
+        modo = self.s.conn.execute("PRAGMA journal_mode").fetchone()[0]
+        timeout = self.s.conn.execute("PRAGMA busy_timeout").fetchone()[0]
+        self.assertEqual(modo.lower(), "wal")
+        self.assertEqual(timeout, 30000)
 
 
 class TestaAPI(unittest.TestCase):
@@ -252,6 +265,9 @@ class TestaAPI(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertIn("Sua operação.", html)
             self.assertIn("SaborOS", html)
+            self.assertEqual(resp.headers.get("X-Frame-Options"), "DENY")
+            self.assertEqual(resp.headers.get("X-Content-Type-Options"), "nosniff")
+            self.assertIn("frame-ancestors 'none'", resp.headers.get("Content-Security-Policy", ""))
 
     def test_painel_web_e_servido(self):
         with self._urllib.urlopen(f"http://127.0.0.1:{self.porta}/painel", timeout=5) as resp:
@@ -267,6 +283,26 @@ class TestaAPI(unittest.TestCase):
         self.assertIn("cozinha", painel)
         self.assertIn("estoque_alertas", painel)
         self.assertIn("caixa_aberto", painel)
+
+    def test_json_com_chave_duplicada_e_rejeitado(self):
+        import urllib.error
+        req = self._urllib.Request(
+            f"http://127.0.0.1:{self.porta}/comandas",
+            data=b'{"mesa": 1, "mesa": 2}', method="POST",
+            headers={"Content-Type": "application/json"},
+        )
+        with self.assertRaises(urllib.error.HTTPError) as erro:
+            self._urllib.urlopen(req, timeout=5)
+        self.assertEqual(erro.exception.code, 400)
+
+    def test_requests_concorrentes_nao_intercalam_sqlite(self):
+        from concurrent.futures import ThreadPoolExecutor
+        def consultar(_):
+            return self._req("GET", "/dashboard")
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            resultados = list(pool.map(consultar, range(24)))
+        self.assertEqual(len(resultados), 24)
+        self.assertTrue(all("mesas" in item and "vendas" in item for item in resultados))
 
     def test_fluxo_http_completo(self):
         cardapio = self._req("GET", "/cardapio")
