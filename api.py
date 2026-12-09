@@ -35,7 +35,6 @@ MAX_BODY_BYTES = 1024 * 1024
 MAX_SYNC_OPERATIONS = 500
 
 
-
 def _json(handler, obj, status=200):
     corpo = json.dumps(obj, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
@@ -200,7 +199,7 @@ class Handler(BaseHTTPRequestHandler):
         return _json(self, {"erro": "ServeJá não encontrado ao lado do SaborOS"}, 404)
 
     def do_POST(self):
-        if not _requisicao_local_valida(self.headers.get("Host"), self.headers.get("Origin")):
+        if not requisicao_local_valida(self.headers.get("Host"), self.headers.get("Origin")):
             return _json(self, {"erro": "Origem não permitida para a API local."}, 403)
         with sistema._lock:
             return self._do_POST()
