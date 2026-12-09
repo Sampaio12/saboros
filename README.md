@@ -26,7 +26,7 @@ Desenvolvido pela **NEXUS DIGITAL SYSTEMS** em Python. O backend atual usa SQLit
 
 ~~~bash
 python3 api.py
-# Painel: http://127.0.0.1:8765/painel
+# Site: http://127.0.0.1:8765/\n# Painel: http://127.0.0.1:8765/painel\n# Landing do ServeJá (com repositório irmão): http://127.0.0.1:8765/produto/serveja
 # App do salão: http://127.0.0.1:8765/serveja
 python3 -m unittest discover -s tests -v
 ~~~
