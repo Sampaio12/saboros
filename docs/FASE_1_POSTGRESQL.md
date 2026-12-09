@@ -24,9 +24,9 @@ quantidades de estoque usam NUMERIC.
 2. docker compose up -d postgres
 3. psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_schema_inicial.sql
 Para staging: docker compose --profile staging up -d postgres-staging.
-O diretório docker-entrypoint-initdb.d só executa na inicialização de volume
-vazio. Em banco existente, aplique a migration explicitamente. Nunca apague
-volumes para contornar falhas.
+Aplique a migration explicitamente uma única vez após o healthcheck do banco.
+Registre o SHA/checksum da migration aplicada; nunca reaplique manualmente sem
+verificar o estado do schema. Nunca apague volumes para contornar falhas.
 
 ## Migração
 scripts/migrar_sqlite_para_postgres.py abre SQLite em modo somente leitura,
