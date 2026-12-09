@@ -53,4 +53,4 @@ jobs:
       - name: Compile Python sources
         run: python -m compileall -q .
       - name: Run complete test suite including live PostgreSQL RLS tests
-        run: pytest -q
+        run: PYTHONPATH=. pytest -q
