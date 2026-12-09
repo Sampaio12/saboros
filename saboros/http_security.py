@@ -37,3 +37,15 @@ def requisicao_local_valida(host: str | None, origin: str | None = None) -> bool
     if origin_host not in {"127.0.0.1", "localhost"}:
         return False
     return origin_host == hostname and origin_port == port
+
+
+
+def asset_svg_valido(nome: str) -> bool:
+    """Aceita somente nomes simples de ilustrações SVG locais."""
+    import re
+
+    return (
+        isinstance(nome, str)
+        and len(nome) <= 80
+        and re.fullmatch(r"[a-z0-9][a-z0-9-]*\.svg", nome) is not None
+    )
