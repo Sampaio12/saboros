@@ -2,7 +2,7 @@
 
 O SaborOS reúne a operação do restaurante em um só lugar: mesas, comandas, cozinha, caixa, estoque, financeiro, relatórios e integração com o ServeJá. A experiência web do painel foi desenhada para dar ao gestor uma leitura rápida da operação, enquanto o aplicativo de salão mantém o atendimento ágil.
 
-Desenvolvido pela **NEXUS DIGITAL SYSTEMS** em Python. O backend atual usa SQLite como legado local; a migração para PostgreSQL está planejada, mas ainda não foi concluída. Não trate esta versão como pronta para exposição pública ou produção multiusuário.
+Desenvolvido pela **NEXUS DIGITAL SYSTEMS** em Python. O backend atual usa SQLite em WAL, com acesso HTTP serializado e backups consistentes via API online do SQLite. PostgreSQL ainda não foi integrado. Não trate esta versão como pronta para exposição pública ou produção multiusuário.
 
 ## Experiência do produto
 
@@ -20,7 +20,7 @@ Desenvolvido pela **NEXUS DIGITAL SYSTEMS** em Python. O backend atual usa SQLit
 - **Caixa:** abertura/fechamento, dinheiro, Pix, cartões, sangria e suprimento.
 - **Estoque:** insumos, ficha técnica, baixa automática na venda e alertas de mínimo.
 - **Financeiro e relatórios:** fluxo por forma de pagamento, vendas, ticket médio, produtos, mesas e garçons.
-- **Backup:** cópia automática no fechamento do caixa.
+- **Backup:** snapshot consistente via API online do SQLite, com permissões restritas no arquivo de destino; backup/restore operacional ainda precisa de ensaio documentado.
 
 ## Como executar
 
