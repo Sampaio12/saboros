@@ -2,14 +2,14 @@
 
 ## Security status
 
-SaborOS remains a local-first development prototype. The API binds to 127.0.0.1 by default, limits JSON request bodies to 1 MiB, rejects missing/invalid Content-Length, duplicate JSON object keys and non-standard JSON constants, and emits browser security headers. Requests are serialized around the shared SQLite connection. SQLite uses WAL, a 30-second busy timeout and FULL synchronous mode; backups use SQLite's online backup API to create a consistent snapshot.
+SaborOS remains a local-first development prototype. The API binds to 127.0.0.1 by default, validates Host and Origin against loopback to reduce DNS-rebinding and cross-site browser requests, limits JSON request bodies to 1 MiB and sync batches to 500 operations, rejects malformed JSON structures, and emits browser security headers. Requests are serialized around the shared SQLite connection. SQLite uses WAL, a 30-second busy timeout and FULL synchronous mode; backups use SQLite's online backup API to create a consistent snapshot.
 
 These safeguards reduce local operational risk; they do not make the API production-ready.
 
 ## Known limitations
 
 - Read and write routes still have no server-side authentication or per-role authorization.
-- No TLS termination, rate limiting, CORS policy, CSRF protection, or HTTP security-event audit trail is implemented.
+- The Host/Origin check is a defense-in-depth measure, not authentication; local processes can still call the API. No TLS termination, rate limiting, CORS policy, server-side identity, RBAC, or HTTP security-event audit trail is implemented.
 - SQLite remains the active persistence backend; PostgreSQL migration is not implemented.
 - Tenant isolation and SaaS account provisioning do not exist.
 - The ServeJá demo login is not a server-verified identity.
@@ -18,7 +18,7 @@ These safeguards reduce local operational risk; they do not make the API product
 
 ## Deployment requirements
 
-1. Do not expose the API to the internet or an untrusted LAN.
+1. Do not expose the API to the internet or an untrusted LAN; loopback Host/Origin validation does not replace authentication.
 2. Keep loopback binding until authenticated network deployment is implemented and reviewed.
 3. Add server-side identities and roles for owner, manager, cashier, waiter, and kitchen; enforce authorization on every route.
 4. Migrate to PostgreSQL with versioned migrations, connection pooling, transactional idempotency, and tested backup/restore.
