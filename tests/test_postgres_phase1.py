@@ -51,6 +51,7 @@ class TestPostgresPhase1(unittest.TestCase):
         self.assertIn("CREATE TABLE IF NOT EXISTS _migracao_id_map", sql)
         self.assertIn("id_antigo BIGINT NOT NULL", sql)
         self.assertIn("id_novo UUID NOT NULL", sql)
+        self.assertIn("PRIMARY KEY (restaurante_id, tabela, id_antigo)", sql)
         self.assertIn("ENABLE ROW LEVEL SECURITY", sql)
         self.assertIn("impedir_mutacao_mapa_migracao", sql)
 
