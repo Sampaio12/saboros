@@ -1,5 +1,7 @@
 """API HTTP JSON do SaborOS (somente biblioteca padrão).
 
+A API local valida Host/Origin loopback e limita lotes de sincronização.
+
 Sobe um servidor local que o ServeJá (app do garçom) e outras integrações
 consomem. Rotas:
 
@@ -22,13 +24,17 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from saboros import SaborOS
+from saboros.http_security import asset_svg_valido, requisicao_local_valida
 
 sistema = SaborOS(sys.argv[2] if len(sys.argv) > 2 else "saboros.db")
+MAX_BODY_BYTES = 1024 * 1024
+MAX_SYNC_OPERATIONS = 500
 
 
 def _json(handler, obj, status=200):
@@ -36,15 +42,60 @@ def _json(handler, obj, status=200):
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(corpo)))
+    _cabecalhos_seguranca(handler)
     handler.end_headers()
     handler.wfile.write(corpo)
 
 
+def _cabecalhos_seguranca(handler):
+    handler.send_header("X-Content-Type-Options", "nosniff")
+    handler.send_header("X-Frame-Options", "DENY")
+    handler.send_header("Referrer-Policy", "no-referrer")
+    handler.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    handler.send_header("Cache-Control", "no-store")
+    handler.send_header(
+        "Content-Security-Policy",
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+        "style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; "
+        "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'",
+    )
+
+
 def _corpo(handler) -> dict:
-    tamanho = int(handler.headers.get("Content-Length") or 0)
-    if not tamanho:
+    tipo = (handler.headers.get("Content-Type") or "").split(";", 1)[0].strip().lower()
+    if tipo != "application/json":
+        raise ValueError("Content-Type deve ser application/json.")
+    bruto = handler.headers.get("Content-Length")
+    if bruto is None or not bruto.isdigit():
+        raise ValueError("Content-Length ausente ou inválido.")
+    tamanho = int(bruto)
+    if tamanho > MAX_BODY_BYTES:
+        raise ValueError(f"Corpo excede o limite de {MAX_BODY_BYTES} bytes.")
+    if tamanho == 0:
         return {}
-    return json.loads(handler.rfile.read(tamanho) or b"{}")
+    bruto_json = handler.rfile.read(tamanho)
+    if len(bruto_json) != tamanho:
+        raise ValueError("Corpo da requisição incompleto.")
+
+    def _objeto_sem_duplicatas(pares):
+        resultado = {}
+        for chave, valor in pares:
+            if chave in resultado:
+                raise ValueError(f"Chave JSON duplicada: {chave}")
+            resultado[chave] = valor
+        return resultado
+
+    def _constante_json_invalida(valor):
+        raise ValueError(f"Constante JSON não permitida: {valor}")
+
+    dados = json.loads(
+        bruto_json.decode("utf-8"),
+        object_pairs_hook=_objeto_sem_duplicatas,
+        parse_constant=_constante_json_invalida,
+    )
+    if not isinstance(dados, dict):
+        raise ValueError("O corpo JSON deve ser um objeto.")
+    return dados
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -52,10 +103,53 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
+        if not requisicao_local_valida(self.headers.get("Host"), self.headers.get("Origin")):
+            return _json(self, {"erro": "Origem não permitida para a API local."}, 403)
+        # SQLite compartilha uma conexão entre as threads HTTP. O lock cobre
+        # a requisição inteira, inclusive sequências de leitura relacionadas.
+        with sistema._lock:
+            return self._do_GET()
+
+    def _do_GET(self):
         url = urlparse(self.path)
         partes = [p for p in url.path.split("/") if p]
         qs = parse_qs(url.query)
         try:
+            if url.path.startswith("/assets/"):
+                nome_asset = url.path.removeprefix("/assets/")
+                if not asset_svg_valido(nome_asset):
+                    return _json(self, {"erro": "recurso não encontrado"}, 404)
+                caminho_asset = Path(__file__).parent / "site" / "assets" / nome_asset
+                if not caminho_asset.is_file():
+                    return _json(self, {"erro": "recurso não encontrado"}, 404)
+                corpo_asset = caminho_asset.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+                self.send_header("Content-Length", str(len(corpo_asset)))
+                _cabecalhos_seguranca(self)
+                self.end_headers()
+                self.wfile.write(corpo_asset)
+                return
+            if url.path == "/":
+                return self._arquivo_web("site/index.html", "text/html; charset=utf-8")
+            if url.path == "/produto/serveja":
+                return self._arquivo_externo(
+                    Path(__file__).parent.parent / "serveja" / "site" / "index.html",
+                    "text/html; charset=utf-8",
+                    "Landing page do ServeJá não encontrada ao lado do SaborOS",
+                )
+            if url.path == "/dashboard":
+                hoje = datetime.now().strftime("%Y-%m-%d")
+                return _json(self, {
+                    "data": hoje,
+                    "vendas": sistema.relatorio_vendas(hoje, hoje),
+                    "fluxo": sistema.fluxo_do_dia(hoje),
+                    "mesas": sistema.mesas(),
+                    "cozinha": sistema.fila_cozinha(),
+                    "estoque_alertas": sistema.alertas_estoque(),
+                    "cardapio": sistema.cardapio(somente_disponiveis=True),
+                    "caixa_aberto": sistema._sessao_aberta_id() is not None,
+                })
             if url.path == "/cardapio":
                 return _json(self, sistema.cardapio(somente_disponiveis=True))
             if url.path == "/mesas":
@@ -73,11 +167,36 @@ class Handler(BaseHTTPRequestHandler):
                 detalhe["itens"] = sistema.itens_da_comanda(cid)
                 detalhe["total"] = sistema.total_comanda(cid)
                 return _json(self, detalhe)
+            if url.path == "/painel":
+                return self._arquivo_web("dashboard.html", "text/html; charset=utf-8")
             if url.path == "/serveja":
                 return self._serveja()
             return _json(self, {"erro": "rota não encontrada"}, 404)
         except ValueError as exc:
             return _json(self, {"erro": str(exc)}, 400)
+
+    def _arquivo_web(self, nome, tipo):
+        caminho = Path(__file__).parent / nome
+        if not caminho.exists():
+            return _json(self, {"erro": "Interface não encontrada"}, 404)
+        corpo = caminho.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        _cabecalhos_seguranca(self)
+        self.end_headers()
+        self.wfile.write(corpo)
+
+    def _arquivo_externo(self, caminho, tipo, mensagem):
+        if not caminho.is_file():
+            return _json(self, {"erro": mensagem}, 404)
+        corpo = caminho.read_bytes()
+        self.send_response(200)
+        self.send_header("Content-Type", tipo)
+        self.send_header("Content-Length", str(len(corpo)))
+        _cabecalhos_seguranca(self)
+        self.end_headers()
+        self.wfile.write(corpo)
 
     def _serveja(self):
         candidatos = [
@@ -90,18 +209,30 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_response(200)
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(corpo)))
+                _cabecalhos_seguranca(self)
                 self.end_headers()
                 self.wfile.write(corpo)
                 return
         return _json(self, {"erro": "ServeJá não encontrado ao lado do SaborOS"}, 404)
 
     def do_POST(self):
+        if not requisicao_local_valida(self.headers.get("Host"), self.headers.get("Origin")):
+            return _json(self, {"erro": "Origem não permitida para a API local."}, 403)
+        with sistema._lock:
+            return self._do_POST()
+
+    def _do_POST(self):
         url = urlparse(self.path)
         partes = [p for p in url.path.split("/") if p]
         try:
             dados = _corpo(self)
             if url.path == "/sync":
-                return _json(self, {"resultados": sistema.aplicar_operacoes(dados.get("operacoes", []))})
+                operacoes = dados.get("operacoes", [])
+                if not isinstance(operacoes, list) or len(operacoes) > MAX_SYNC_OPERATIONS:
+                    raise ValueError(f"operacoes deve ser uma lista com no máximo {MAX_SYNC_OPERATIONS} itens.")
+                if any(not isinstance(op, dict) for op in operacoes):
+                    raise ValueError("Cada operação de sincronização deve ser um objeto JSON.")
+                return _json(self, {"resultados": sistema.aplicar_operacoes(operacoes)})
             if url.path == "/comandas":
                 cid = sistema.abrir_comanda(
                     mesa=dados.get("mesa"),
@@ -134,8 +265,12 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     porta = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-    servidor = ThreadingHTTPServer(("0.0.0.0", porta), Handler)
-    print(f"SaborOS ouvindo em http://localhost:{porta}  (Ctrl+C para parar)")
+    # Sem autenticação/TLS configurados ainda: nunca expor a API na rede.
+    # Para acesso multi-dispositivo, configurar proxy TLS + autenticação antes
+    # de ampliar a interface de rede em uma etapa própria.
+    host = "127.0.0.1"
+    servidor = ThreadingHTTPServer((host, porta), Handler)
+    print(f"SaborOS ouvindo apenas em http://{host}:{porta}  (Ctrl+C para parar)")
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:

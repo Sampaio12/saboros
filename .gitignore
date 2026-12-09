@@ -2,5 +2,14 @@
 backups/
 __pycache__/
 
-
-
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.gpg
+*.dump
+backups/

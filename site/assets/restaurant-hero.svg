@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" role="img" aria-labelledby="t d">
+<title id="t">Prato artesanal em mesa de restaurante</title><desc id="d">Ilustração vetorial sofisticada de um risoto cremoso com cogumelos, ervas e limão sobre uma mesa escura.</desc>
+<defs>
+ <radialGradient id="bg"><stop stop-color="#52664b"/><stop offset="1" stop-color="#17291f"/></radialGradient>
+ <radialGradient id="plate"><stop stop-color="#fffef5"/><stop offset=".78" stop-color="#e9e4d5"/><stop offset="1" stop-color="#b8b5a8"/></radialGradient>
+ <radialGradient id="rice"><stop stop-color="#f6e8bd"/><stop offset="1" stop-color="#d5bd83"/></radialGradient>
+ <linearGradient id="mush"><stop stop-color="#8d583b"/><stop offset="1" stop-color="#422b22"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect width="960" height="720" rx="42" fill="url(#bg)"/>
+<g opacity=".15" stroke="#d8e6c9" fill="none"><path d="M0 160H960M0 360H960M0 560H960" stroke-width="2"/><path d="M160 0V720M480 0V720M800 0V720" stroke-width="2"/></g>
+<ellipse cx="485" cy="390" rx="325" ry="255" fill="#000" opacity=".35" filter="url(#shadow)"/>
+<ellipse cx="480" cy="350" rx="330" ry="270" fill="#c7c2b3"/>
+<ellipse cx="480" cy="340" rx="318" ry="258" fill="url(#plate)"/>
+<ellipse cx="480" cy="340" rx="248" ry="190" fill="#f9f3e4"/>
+<ellipse cx="480" cy="340" rx="213" ry="158" fill="url(#rice)"/>
+<g fill="#fff2ce" opacity=".7"><ellipse cx="385" cy="310" rx="74" ry="34"/><ellipse cx="530" cy="375" rx="88" ry="42"/><ellipse cx="470" cy="265" rx="67" ry="27"/></g>
+<g fill="url(#mush)" stroke="#38241c" stroke-width="5">
+<path d="M300 313q8-49 53-54 43 5 48 48-35 24-101 6Z"/><path d="M390 414q12-55 60-54 42 6 47 50-47 25-107 4Z"/><path d="M540 282q12-52 58-49 40 8 43 52-47 22-101-3Z"/><path d="M590 408q10-44 49-45 39 8 43 44-42 22-92 1Z"/>
+</g>
+<g fill="#b9c77a"><ellipse cx="360" cy="375" rx="14" ry="8" transform="rotate(-28 360 375)"/><ellipse cx="510" cy="300" rx="13" ry="8" transform="rotate(32 510 300)"/><ellipse cx="565" cy="435" rx="14" ry="8" transform="rotate(-20 565 435)"/><ellipse cx="430" cy="450" rx="13" ry="8"/></g>
+<g fill="#6d8a4d"><path d="M420 230q-18-44 7-62 4 31 23 45 2-34 29-42-8 38-35 63Z"/><path d="M625 340q20-38 47-27-19 16-22 36 25-14 42 3-32 15-62 4Z"/><path d="M330 420q-10-35 17-49-3 27 12 41 12-23 34-20-20 29-63 28Z"/></g>
+<g fill="#f0d58b"><circle cx="465" cy="352" r="7"/><circle cx="500" cy="410" r="6"/><circle cx="400" cy="355" r="5"/><circle cx="555" cy="330" r="6"/><circle cx="455" cy="440" r="5"/></g>
+<g fill="none" stroke="#e3d5aa" stroke-width="5" opacity=".85"><path d="M270 180q-25-60 26-91 56 35 25 88"/><path d="M680 505q40 20 25 68-55 9-67-35"/></g>
+<circle cx="780" cy="130" r="48" fill="#d9b66f" opacity=".9"/><circle cx="780" cy="130" r="35" fill="#f8e5aa"/><path d="M780 95v70M745 130h70" stroke="#d2ae68" stroke-width="3" opacity=".5"/>
+<g fill="#f2f5e9" opacity=".92"><circle cx="180" cy="530" r="5"/><circle cx="735" cy="600" r="4"/><circle cx="790" cy="420" r="6"/><circle cx="160" cy="245" r="4"/></g>
+</svg>

@@ -16,6 +16,23 @@ concurrency:
 jobs:
   tests:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: saboros_test
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d saboros_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/saboros_test
+      APP_ROLE_DATABASE_URL: postgresql://app_role:app-role-test-password@localhost:5432/saboros_test
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +42,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - name: Prepare test environment
+      - name: Install test and PostgreSQL dependencies
+        run: python -m pip install pytest -r requirements-postgres.txt
+      - name: Apply PostgreSQL schema and role
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/001_schema_inicial.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/002_roles_e_grants.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/003_id_map.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "ALTER ROLE app_role WITH PASSWORD 'app-role-test-password'"
+      - name: Compile Python sources
         run: python -m compileall -q .
-      - name: Run tests
-        run: python -m unittest discover -s tests -v
+      - name: Run complete test suite including live PostgreSQL RLS tests
+        run: PYTHONPATH=. pytest -q

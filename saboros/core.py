@@ -14,8 +14,8 @@ Decisões anti-reclamação (ver README):
 from __future__ import annotations
 
 import json
-import shutil
 import sqlite3
+import threading
 from datetime import datetime
 from pathlib import Path
 
@@ -32,10 +32,18 @@ class SaborOS:
 
     def __init__(self, db_path: str | Path = "saboros.db"):
         self.db_path = Path(db_path)
-        # check_same_thread=False: a API HTTP atende em várias threads.
-        self.conn = sqlite3.connect(self.db_path, check_same_thread=False)
+        # A API usa ThreadingHTTPServer; serializamos operações sobre a conexão
+        # compartilhada para impedir interleaving de transações entre requests.
+        self._lock = threading.RLock()
+        self.conn = sqlite3.connect(
+            self.db_path, timeout=30, check_same_thread=False
+        )
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
+        self.conn.execute("PRAGMA busy_timeout = 30000")
+        self.conn.execute("PRAGMA synchronous = FULL")
+        if str(self.db_path) != ":memory:":
+            self.conn.execute("PRAGMA journal_mode = WAL")
         self._criar_tabelas()
 
     # ------------------------------------------------------------------
@@ -143,8 +151,18 @@ class SaborOS:
         destino_dir.mkdir(parents=True, exist_ok=True)
         carimbo = datetime.now().strftime("%Y%m%d-%H%M%S")
         destino = destino_dir / f"saboros-{carimbo}.db"
-        self.conn.commit()
-        shutil.copyfile(self.db_path, destino)
+        # A API de backup do SQLite produz um snapshot consistente mesmo com
+        # WAL ativo; copiar o arquivo principal pode omitir transações no WAL.
+        with self._lock:
+            destino_conn = sqlite3.connect(destino)
+            try:
+                self.conn.backup(destino_conn)
+            finally:
+                destino_conn.close()
+        try:
+            destino.chmod(0o600)
+        except OSError:
+            pass
         return destino
 
     # ------------------------------------------------------------------
