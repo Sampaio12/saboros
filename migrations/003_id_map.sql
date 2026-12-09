@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS _migracao_id_map (
   id_novo UUID NOT NULL,
   restaurante_id UUID NOT NULL REFERENCES restaurantes(id) ON DELETE RESTRICT,
   criado_em TIMESTAMPTZ NOT NULL DEFAULT now(),
-  PRIMARY KEY (tabela, id_antigo),
+  PRIMARY KEY (restaurante_id, tabela, id_antigo),
   UNIQUE (restaurante_id, tabela, id_novo)
 );
 
