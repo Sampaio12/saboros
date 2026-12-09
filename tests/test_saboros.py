@@ -246,6 +246,13 @@ class TestaAPI(unittest.TestCase):
         with self._urllib.urlopen(req, timeout=5) as resp:
             return self._json.loads(resp.read())
 
+    def test_landing_page_e_servida_na_raiz(self):
+        with self._urllib.urlopen(f"http://127.0.0.1:{self.porta}/", timeout=5) as resp:
+            html = resp.read().decode("utf-8")
+            self.assertEqual(resp.status, 200)
+            self.assertIn("Sua operação.", html)
+            self.assertIn("SaborOS", html)
+
     def test_painel_web_e_servido(self):
         with self._urllib.urlopen(f"http://127.0.0.1:{self.porta}/painel", timeout=5) as resp:
             html = resp.read().decode("utf-8")
