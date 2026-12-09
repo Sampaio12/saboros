@@ -2,7 +2,9 @@
 
 ## Security status
 
-SaborOS remains a local-first development prototype. The API now validates JSON content type, requires a valid Content-Length, enforces a 1 MiB request-body limit, and binds to 127.0.0.1 by default. These controls reduce accidental exposure but do not make the API production-ready.
+SaborOS remains a local-first development prototype. The API binds to 127.0.0.1 by default, limits JSON request bodies to 1 MiB, rejects missing/invalid Content-Length, duplicate JSON object keys and non-standard JSON constants, and emits browser security headers. Requests are serialized around the shared SQLite connection. SQLite uses WAL, a 30-second busy timeout and FULL synchronous mode; backups use SQLite's online backup API to create a consistent snapshot.
+
+These safeguards reduce local operational risk; they do not make the API production-ready.
 
 ## Known limitations
 
@@ -10,8 +12,8 @@ SaborOS remains a local-first development prototype. The API now validates JSON 
 - No TLS termination, rate limiting, CORS policy, CSRF protection, or HTTP security-event audit trail is implemented.
 - SQLite remains the active persistence backend; PostgreSQL migration is not implemented.
 - Tenant isolation and SaaS account provisioning do not exist.
-- SQLite access from the threaded HTTP server still requires dedicated concurrency and transaction testing.
-- Idempotency, business operation, and audit/receipt behavior require failure-injection and crash/restart verification.
+- The ServeJá demo login is not a server-verified identity.
+- Idempotency and business operations still need failure-injection, transaction-boundary and crash/restart verification.
 - The marketing page is static and does not implement registration, billing, or subscription management.
 
 ## Deployment requirements
