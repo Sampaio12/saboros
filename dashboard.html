@@ -39,11 +39,11 @@ main{min-width:0;padding:30px clamp(18px,3vw,46px) 48px}.top{display:flex;justif
  </section>
  <section class="columns">
   <article class="panel" id="mesas"><div class="panelhead"><h3>Mapa de mesas</h3><a href="/serveja">Abrir salão →</a></div><table class="table"><thead><tr><th>Mesa</th><th>Situação</th><th></th></tr></thead><tbody id="tables"><tr><td colspan="3" class="empty">Carregando mesas…</td></tr></tbody></table></article>
-  <article class="panel" id="cozinha"><div class="panelhead"><h3>Agora na cozinha</h3><a href="#cozinha">Tempo real*</a></div><div class="kitchen" id="kitchen"><div class="empty">Carregando pedidos…</div></div></article>
+  <article class="panel" id="cozinha"><div class="panelhead"><h3>Agora na cozinha</h3><a href="#cozinha">Atualização 30s</a></div><div class="kitchen" id="kitchen"><div class="empty">Carregando pedidos…</div></div></article>
   <article class="panel" id="estoque"><div class="panelhead"><h3>Atenção ao estoque</h3><span class="pill" id="stockCount">0 alertas</span></div><div class="stock" id="stock"><div class="empty">Tudo sob controle.</div></div></article>
   <article class="panel" id="vendas"><div class="panelhead"><h3>Resumo financeiro</h3><span class="pill">Hoje</span></div><div class="stock" id="payments"><div class="empty">Carregando resumo…</div></div><div class="footer"><span>Caixa</span><b id="cashStatus">Verificando…</b></div></article>
  </section>
- <div class="footer"><span id="updated">Aguardando dados do servidor.</span><span>*Atualização ao recarregar o painel.</span></div>
+ <div class="footer"><span id="updated">Aguardando dados do servidor.</span><span>Atualização automática a cada 30 segundos.</span></div>
 </main>
 </div>
 <script>
@@ -63,7 +63,6 @@ async function load(){
   el('occupied').textContent=ocupadas;el('tableCount').textContent=mesas.length+' mesas cadastradas';
   const itens=d.cozinha||[];el('kitchenCount').textContent=itens.length;
   const tbody=el('tables');tbody.replaceChildren();
-  if(!mesas.length)tbody.append(safe('tr','')); 
   mesas.forEach(m=>{const tr=document.createElement('tr');tr.append(safe('td','Mesa '+m.numero),safe('td',m.status.replace('_',' '),'pill '+m.status),safe('td',m.status==='livre'?'Disponível':'Em atendimento'));tbody.append(tr)});
   if(!mesas.length)tbody.append(Object.assign(document.createElement('tr'),{innerHTML:'<td colspan="3" class="empty">Nenhuma mesa cadastrada ainda.</td>'}));
   const kitchen=el('kitchen');kitchen.replaceChildren();
