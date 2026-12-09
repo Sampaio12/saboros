@@ -246,6 +246,14 @@ class TestaAPI(unittest.TestCase):
         with self._urllib.urlopen(req, timeout=5) as resp:
             return self._json.loads(resp.read())
 
+    def test_dashboard_retorna_resumo_operacional(self):
+        painel = self._req("GET", "/dashboard")
+        self.assertIn("vendas", painel)
+        self.assertIn("mesas", painel)
+        self.assertIn("cozinha", painel)
+        self.assertIn("estoque_alertas", painel)
+        self.assertIn("caixa_aberto", painel)
+
     def test_fluxo_http_completo(self):
         cardapio = self._req("GET", "/cardapio")
         self.assertEqual(cardapio[0]["nome"], "Pizza")
