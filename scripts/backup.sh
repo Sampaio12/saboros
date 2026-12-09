@@ -19,7 +19,7 @@ stamp="$(date -u +%Y%m%dT%H%M%SZ)"
 plain="$backup_dir/saboros-$stamp.dump"
 encrypted="$plain.gpg"
 checksum="$encrypted.sha256"
-trap 'rm -f "$plain" "$encrypted"' EXIT
+trap 'rm -f "$plain"' EXIT
 
 # pg_dump usa snapshot consistente próprio; checksum é calculado sobre o dump
 # custom descompactado (antes da cifra OpenPGP).
