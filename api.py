@@ -30,7 +30,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from saboros import SaborOS
-from saboros.http_security import requisicao_local_valida
+from saboros.http_security import asset_svg_valido, requisicao_local_valida
 
 sistema = SaborOS(sys.argv[2] if len(sys.argv) > 2 else "saboros.db")
 MAX_BODY_BYTES = 1024 * 1024
@@ -117,7 +117,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if url.path.startswith("/assets/"):
                 nome_asset = url.path.removeprefix("/assets/")
-                if not nome_asset or "/" in nome_asset or not nome_asset.endswith(".svg"):
+                if not asset_svg_valido(nome_asset):
                     return _json(self, {"erro": "recurso não encontrado"}, 404)
                 caminho_asset = Path(__file__).parent / "site" / "assets" / nome_asset
                 if not caminho_asset.is_file():
