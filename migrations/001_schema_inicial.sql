@@ -32,6 +32,7 @@ CREATE OR REPLACE FUNCTION app_restaurante_uuid() RETURNS UUID LANGUAGE SQL STAB
 ALTER TABLE restaurantes ENABLE ROW LEVEL SECURITY; ALTER TABLE restaurantes FORCE ROW LEVEL SECURITY;
 CREATE POLICY tenant_restaurante ON restaurantes USING(id=app_restaurante_uuid()) WITH CHECK(id=app_restaurante_uuid());
 DO $$ DECLARE t TEXT; BEGIN FOREACH t IN ARRAY ARRAY['usuarios','mesas','categorias','produtos','comandas','itens_comanda','operacoes_offline','sessoes_caixa','pagamentos','movimentos_caixa','insumos','fichas_tecnicas','sync_refs'] LOOP EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY',t); EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY',t); EXECUTE format('CREATE POLICY tenant_isolation ON %I USING(restaurante_id=app_restaurante_uuid()) WITH CHECK(restaurante_id=app_restaurante_uuid())',t); END LOOP; END $$;
+ALTER TABLE auditoria ENABLE ROW LEVEL SECURITY; ALTER TABLE auditoria FORCE ROW LEVEL SECURITY;
 CREATE POLICY auditoria_select_tenant ON auditoria FOR SELECT USING(restaurante_id=app_restaurante_uuid());
 CREATE POLICY auditoria_insert_tenant ON auditoria FOR INSERT WITH CHECK(restaurante_id=app_restaurante_uuid());
 CREATE OR REPLACE FUNCTION impedir_mutacao_auditoria() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'auditoria é append-only' USING ERRCODE='42501'; END $$;
