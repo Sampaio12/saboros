@@ -1,4 +1,6 @@
 import unittest
+import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from saboros.http_security import asset_svg_valido, requisicao_local_valida
 
@@ -33,6 +35,13 @@ class RequisicaoLocalValidaTest(unittest.TestCase):
         for name in ("../secret.svg", "a/b.svg", "..\\\\secret.svg", "file.png", "", "A.svg", "x" * 90 + ".svg", None):
             with self.subTest(name=name):
                 self.assertFalse(asset_svg_valido(name))
+
+    def test_bundled_svg_assets_are_valid_xml(self):
+        assets = Path(__file__).resolve().parents[1] / "site" / "assets"
+        for name in ("restaurant-hero.svg", "serveja-operations.svg", "brand-mark.svg"):
+            with self.subTest(name=name):
+                root = ET.parse(assets / name).getroot()
+                self.assertTrue(root.tag.endswith("svg"))
 
     def test_absent_origin_is_allowed_for_non_browser_clients(self):
         self.assertTrue(requisicao_local_valida("127.0.0.1:8765", None))
