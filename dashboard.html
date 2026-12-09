@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#101b17">
+<title>SaborOS — Painel de Operações</title>
+<style>
+:root{--bg:#f4f5f1;--paper:#fff;--ink:#17231e;--muted:#77827b;--line:#e7ebe6;--green:#176b4b;--green2:#e8f4ed;--lime:#c6e7a4;--amber:#a96c19;--amberbg:#fff5e5;--red:#a94438;--shadow:0 14px 38px #1c34200b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;cursor:pointer}.app{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+aside{background:#101b17;color:#eef5ef;padding:28px 18px;display:flex;flex-direction:column;gap:30px}
+.brand{display:flex;align-items:center;gap:12px;padding:0 8px}.brandmark{width:40px;height:40px;border-radius:13px;background:var(--lime);color:#143a29;display:grid;place-items:center;font-size:21px;font-weight:900}.brand strong{display:block;font-size:18px;letter-spacing:-.5px}.brand small{color:#9eb1a5;font-size:11px;letter-spacing:1.7px;text-transform:uppercase}
+.navlabel{color:#74877c;font-size:10px;font-weight:800;letter-spacing:1.6px;padding:0 12px;margin-bottom:8px}.nav{display:grid;gap:5px}.nav a{color:#b6c5bc;text-decoration:none;padding:11px 12px;border-radius:10px;display:flex;gap:12px;align-items:center}.nav a.active,.nav a:hover{background:#20362b;color:#fff}.nav .ico{width:20px;text-align:center;font-size:17px}.sidebottom{margin-top:auto;background:#1a2a22;border:1px solid #2b4034;border-radius:15px;padding:15px}.sidebottom b{font-size:13px}.sidebottom p{margin:5px 0 0;color:#a8b9ae;font-size:12px}
+main{min-width:0;padding:30px clamp(18px,3vw,46px) 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:28px}.eyebrow{color:var(--green);font-size:11px;font-weight:800;letter-spacing:1.7px;text-transform:uppercase}.top h1{font-size:clamp(25px,3vw,34px);line-height:1.15;margin:5px 0 0;letter-spacing:-1.2px}.topright{display:flex;align-items:center;gap:10px}.date{color:var(--muted);font-size:13px}.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:10px 14px;color:var(--ink);font-weight:700}.btn.primary{background:var(--green);border-color:var(--green);color:white}.status{display:inline-flex;align-items:center;gap:7px;padding:8px 11px;border-radius:99px;background:var(--green2);color:var(--green);font-size:12px;font-weight:800}.dot{width:7px;height:7px;border-radius:50%;background:#3aa675}
+.hero{background:#173d2d;color:#f2f8f2;border-radius:20px;padding:25px 28px;display:flex;justify-content:space-between;align-items:center;gap:20px;box-shadow:var(--shadow);position:relative;overflow:hidden}.hero:after{content:"";position:absolute;width:230px;height:230px;border:1px solid #ffffff17;border-radius:50%;right:13%;top:-135px;box-shadow:0 0 0 28px #ffffff08,0 0 0 58px #ffffff05}.hero h2{margin:4px 0 7px;font-size:23px;letter-spacing:-.6px}.hero p{margin:0;color:#c1d4c7;font-size:13px}.hero .eyebrow{color:#c6e7a4}.hero .btn{position:relative;z-index:1;background:var(--lime);border-color:var(--lime);color:#173d2d;white-space:nowrap}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0 24px}.metric,.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}.metric{padding:18px}.metrichead{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;font-weight:700}.metricicon{width:32px;height:32px;border-radius:10px;background:var(--green2);display:grid;place-items:center;color:var(--green)}.metric strong{display:block;font-size:27px;letter-spacing:-1px;margin:11px 0 2px}.metric small{color:var(--muted);font-size:11px}
+.columns{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,.85fr);gap:16px}.panel{padding:20px;min-width:0}.panelhead{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.panelhead h3{font-size:16px;margin:0;letter-spacing:-.3px}.panelhead a{font-size:12px;color:var(--green);font-weight:800;text-decoration:none}.table{width:100%;border-collapse:collapse}.table th{text-align:left;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:1px;font-weight:800;padding:9px 8px;border-bottom:1px solid var(--line)}.table td{padding:12px 8px;border-bottom:1px solid #f0f2ef;font-size:13px}.table tr:last-child td{border-bottom:0}.pill{font-size:10px;font-weight:800;border-radius:99px;padding:5px 8px;display:inline-block;background:#edf2ed;color:#526257}.pill.ocupada,.pill.preparando{background:var(--amberbg);color:var(--amber)}.pill.conta_pedida,.pill.recebido{background:#fff0ed;color:var(--red)}.pill.pronto,.pill.livre{background:var(--green2);color:var(--green)}
+.kitchen{display:grid;gap:10px}.ticket{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;justify-content:space-between;gap:10px;align-items:center}.ticket b{display:block;font-size:13px}.ticket small{color:var(--muted);font-size:11px}.stock{display:grid;gap:9px}.stockitem{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#fff9ef;border:1px solid #f6ead4;border-radius:10px;font-size:12px}.stockitem b{color:var(--amber)}.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}.footer{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:11px;margin-top:18px}
+@media(max-width:1050px){.metrics{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}}
+@media(max-width:700px){.app{grid-template-columns:1fr}aside{padding:14px 16px;gap:14px}.brand{padding:0}.navlabel,.sidebottom{display:none}.nav{display:flex;overflow:auto}.nav a{white-space:nowrap;padding:8px 10px;font-size:12px}.nav a:not(.active){display:none}main{padding:20px 14px 32px}.top{align-items:flex-start}.topright{flex-direction:column;align-items:flex-end}.date{display:none}.hero{padding:20px;align-items:flex-start;flex-direction:column}.metrics{gap:9px}.metric{padding:14px}.metric strong{font-size:23px}.panel{padding:15px;overflow:auto}.table{min-width:440px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+ <div class="brand"><div class="brandmark">S</div><div><strong>SaborOS</strong><small>Restaurant OS</small></div></div>
+ <div><div class="navlabel">OPERAÇÃO</div><nav class="nav"><a class="active" href="/painel"><span class="ico">▦</span>Visão geral</a><a href="/serveja"><span class="ico">♧</span>App do salão</a><a href="#mesas"><span class="ico">▤</span>Mesas e comandas</a><a href="#cozinha"><span class="ico">♨</span>Cozinha</a><a href="#estoque"><span class="ico">◫</span>Estoque</a></nav></div>
+ <div><div class="navlabel">GESTÃO</div><nav class="nav"><a href="#vendas"><span class="ico">↗</span>Vendas do dia</a><a href="#integracoes"><span class="ico">⌘</span>Integrações</a></nav></div>
+ <div class="sidebottom"><b>Operação local</b><p>Seus dados permanecem no ambiente do restaurante. Configure autenticação e acesso seguro antes de disponibilizar na rede.</p></div>
+</aside>
+<main>
+ <div class="top"><div><div class="eyebrow">CENTRAL DE OPERAÇÕES</div><h1>Bom dia. Vamos cuidar da casa.</h1></div><div class="topright"><span class="date" id="date">Hoje</span><span class="status"><i class="dot"></i><span id="connection">Conectando</span></span><button class="btn" id="refresh">↻ Atualizar</button></div></div>
+ <section class="hero"><div><div class="eyebrow">SABOROS • PAINEL DO RESTAURANTE</div><h2>Uma operação mais leve começa aqui.</h2><p>Acompanhe o salão, a cozinha e os resultados em um só lugar.</p></div><a class="btn" href="/serveja">Abrir ServeJá&nbsp; →</a></section>
+ <section class="metrics">
+  <article class="metric"><div class="metrichead">Vendas de hoje <span class="metricicon">↗</span></div><strong id="sales">R$ 0,00</strong><small id="salesCount">0 comandas fechadas</small></article>
+  <article class="metric"><div class="metrichead">Ticket médio <span class="metricicon">◉</span></div><strong id="ticket">R$ 0,00</strong><small>Por comanda concluída</small></article>
+  <article class="metric"><div class="metrichead">Mesas ocupadas <span class="metricicon">▦</span></div><strong id="occupied">0</strong><small id="tableCount">0 mesas cadastradas</small></article>
+  <article class="metric"><div class="metrichead">Pedidos na cozinha <span class="metricicon">♨</span></div><strong id="kitchenCount">0</strong><small>Itens em produção</small></article>
+ </section>
+ <section class="columns">
+  <article class="panel" id="mesas"><div class="panelhead"><h3>Mapa de mesas</h3><a href="/serveja">Abrir salão →</a></div><table class="table"><thead><tr><th>Mesa</th><th>Situação</th><th></th></tr></thead><tbody id="tables"><tr><td colspan="3" class="empty">Carregando mesas…</td></tr></tbody></table></article>
+  <article class="panel" id="cozinha"><div class="panelhead"><h3>Agora na cozinha</h3><a href="#cozinha">Tempo real*</a></div><div class="kitchen" id="kitchen"><div class="empty">Carregando pedidos…</div></div></article>
+  <article class="panel" id="estoque"><div class="panelhead"><h3>Atenção ao estoque</h3><span class="pill" id="stockCount">0 alertas</span></div><div class="stock" id="stock"><div class="empty">Tudo sob controle.</div></div></article>
+  <article class="panel" id="vendas"><div class="panelhead"><h3>Resumo financeiro</h3><span class="pill">Hoje</span></div><div class="stock" id="payments"><div class="empty">Carregando resumo…</div></div><div class="footer"><span>Caixa</span><b id="cashStatus">Verificando…</b></div></article>
+ </section>
+ <div class="footer"><span id="updated">Aguardando dados do servidor.</span><span>*Atualização ao recarregar o painel.</span></div>
+</main>
+</div>
+<script>
+const money=v=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(v||0));
+const el=id=>document.getElementById(id);
+const safe=(tag,text,cls)=>{const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n};
+async function load(){
+ el('connection').textContent='Atualizando…';
+ try{
+  const response=await fetch('/dashboard',{headers:{'Accept':'application/json'},cache:'no-store'});
+  if(!response.ok)throw new Error('Falha ao carregar painel');
+  const d=await response.json();
+  el('connection').textContent='Conectado';el('date').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+  el('sales').textContent=money(d.vendas.total_vendas);el('salesCount').textContent=d.vendas.comandas_fechadas+' comandas fechadas';
+  el('ticket').textContent=money(d.vendas.ticket_medio);
+  const mesas=d.mesas||[],ocupadas=mesas.filter(m=>m.status!=='livre').length;
+  el('occupied').textContent=ocupadas;el('tableCount').textContent=mesas.length+' mesas cadastradas';
+  const itens=d.cozinha||[];el('kitchenCount').textContent=itens.length;
+  const tbody=el('tables');tbody.replaceChildren();
+  if(!mesas.length)tbody.append(safe('tr','')); 
+  mesas.forEach(m=>{const tr=document.createElement('tr');tr.append(safe('td','Mesa '+m.numero),safe('td',m.status.replace('_',' '),'pill '+m.status),safe('td',m.status==='livre'?'Disponível':'Em atendimento'));tbody.append(tr)});
+  if(!mesas.length)tbody.append(Object.assign(document.createElement('tr'),{innerHTML:'<td colspan="3" class="empty">Nenhuma mesa cadastrada ainda.</td>'}));
+  const kitchen=el('kitchen');kitchen.replaceChildren();
+  if(!itens.length)kitchen.append(safe('div','Nenhum pedido pendente.','empty'));
+  itens.slice(0,7).forEach(i=>{const card=document.createElement('div');card.className='ticket';const left=document.createElement('div');left.append(safe('b',i.qtd+'× '+i.nome),safe('small',(i.mesa?'Mesa '+i.mesa:i.tipo)+' · '+(i.observacao||'Sem observações')));card.append(left,safe('span',i.status_cozinha,'pill '+i.status_cozinha));kitchen.append(card)});
+  const stock=el('stock');stock.replaceChildren();const alerts=d.estoque_alertas||[];el('stockCount').textContent=alerts.length+' alertas';
+  if(!alerts.length)stock.append(safe('div','Nenhum item abaixo do mínimo.','empty'));
+  alerts.forEach(i=>{const row=document.createElement('div');row.className='stockitem';row.append(safe('span',i.nome),safe('b',Number(i.quantidade)+' '+i.unidade));stock.append(row)});
+  const payments=el('payments');payments.replaceChildren();const methods=Object.entries(d.fluxo.por_forma||{});
+  if(!methods.length)payments.append(safe('div','Nenhum pagamento registrado hoje.','empty'));
+  methods.forEach(([name,value])=>{const row=document.createElement('div');row.className='stockitem';row.style.background='#f7faf7';row.style.borderColor='#e8eee8';row.append(safe('span',name.replaceAll('_',' ')),safe('b',money(value)));payments.append(row)});
+  el('cashStatus').textContent=d.caixa_aberto?'Aberto':'Fechado';el('cashStatus').style.color=d.caixa_aberto?'#176b4b':'#a96c19';
+  el('updated').textContent='Atualizado às '+new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+ }catch(e){el('connection').textContent='Sem conexão';el('updated').textContent='Não foi possível carregar os dados. Verifique se a API está ativa.'}
+}
+el('refresh').addEventListener('click',load);load();setInterval(load,30000);
+</script>
+</body></html>
