@@ -197,12 +197,13 @@ def main() -> int:
                         closed_at = (row["fechada_em"] or row["aberta_em"]) if closed else None
                         pg.execute(
                             """INSERT INTO comandas
-                               (id,restaurante_id,mesa_id,garcom_nome_snapshot,status,
-                                aberta_em,fechada_em,total_centavos)
-                               VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",
-                            (new, tenant, mesa_id, row["garcom"],
-                             "fechada" if closed else "aberta", row["aberta_em"],
-                             closed_at, money_cents(row["total"])),
+                               (id,restaurante_id,mesa_id,garcom_nome_snapshot,tipo,cliente,endereco,
+                                taxa_entrega_centavos,conta_pedida,status,aberta_em,fechada_em,total_centavos)
+                               VALUES(%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)""",
+                            (new, tenant, mesa_id, row["garcom"], row["tipo"], row["cliente"],
+                             row["endereco"], money_cents(row["taxa_entrega"]),
+                             bool(row["conta_pedida"]), "fechada" if closed else "aberta",
+                             row["aberta_em"], closed_at, money_cents(row["total"])),
                         )
                         persist_id_map(pg, tenant, "comandas", row["id"], new)
 
